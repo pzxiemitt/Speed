@@ -18,7 +18,7 @@ local function deployGhostGlitchRaw()
     if not cachedTorso or not cachedRoot then return end
 
     local rawCF = cachedRoot.CFrame:ToObjectSpace(cachedTorso.CFrame)
-    currentOffsetRaw = CFrame.new(rawCF.Position * 2.0) * rawCF.Rotation
+    currentOffsetRaw = CFrame.new(rawCF.Position * 2.5) * rawCF.Rotation
 
     local oldGhost = char:FindFirstChild("Skibidi_Ghost_Active")
     if oldGhost then oldGhost:Destroy() end
@@ -27,7 +27,7 @@ local function deployGhostGlitchRaw()
     newGhost.Name = "Skibidi_Ghost_Active"
     newGhost.Size = Vector3.new(1, 1, 1)
 
-    local targetMass = 14
+    local targetMass = 15
     local volume = newGhost.Size.X * newGhost.Size.Y * newGhost.Size.Z
     local requiredDensity = targetMass / volume
 

@@ -2,7 +2,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
-local isEnabled = false
+local isEnabled = true
 
 local speedRawConnections = {}
 local activeGhostRaw, activeWeldRaw
@@ -32,8 +32,8 @@ local function deployGhostGlitchRaw()
     local requiredDensity = targetMass / volume
 
     newGhost.CustomPhysicalProperties = PhysicalProperties.new(requiredDensity, 0.7, 0.3, 1, 1)
-    newGhost.CFrame = cachedTorso.CFrame 
-    newGhost.Transparency = 1 
+    newGhost.CFrame = cachedTorso.CFrame
+    newGhost.Transparency = 1
     newGhost.CanCollide = false
     newGhost.Parent = char
 
@@ -46,63 +46,46 @@ local function deployGhostGlitchRaw()
     activeGhostRaw = newGhost
 end
 
-local function speedRawOn()
-    isEnabled = true
-
-    local function setupListeners(char)
-        if not char then return end
-        local humanoid = char:FindFirstChild("Humanoid")
-        if humanoid then
-            table.insert(speedRawConnections, humanoid.Died:Connect(function()
-                activeGhostRaw = nil
-                activeWeldRaw = nil
-            end))
-        end
-
-        task.defer(deployGhostGlitchRaw)
-
-        table.insert(speedRawConnections, char.ChildAdded:Connect(function(child)
-            if not isEnabled then return end
-            if child:IsA("Tool") or string.find(string.lower(child.Name), "radio") then 
-                for _, part in ipairs(child:GetDescendants()) do
-                    if part:IsA("BasePart") then part.Massless = true end
-                end
-                deployGhostGlitchRaw() 
-            end
-        end))
-
-        table.insert(speedRawConnections, char.ChildRemoved:Connect(function(child)
-            if not isEnabled then return end
-            if child:IsA("Tool") or string.find(string.lower(child.Name), "radio") then 
-                deployGhostGlitchRaw() 
-            end
+local function setupListeners(char)
+    if not char then return end
+    local humanoid = char:FindFirstChild("Humanoid")
+    if humanoid then
+        table.insert(speedRawConnections, humanoid.Died:Connect(function()
+            activeGhostRaw = nil
+            activeWeldRaw = nil
         end))
     end
 
-    if player.Character then setupListeners(player.Character) end
-    table.insert(speedRawConnections, player.CharacterAdded:Connect(setupListeners))
+    task.defer(deployGhostGlitchRaw)
 
-    table.insert(speedRawConnections, RunService.Heartbeat:Connect(function()
+    table.insert(speedRawConnections, char.ChildAdded:Connect(function(child)
         if not isEnabled then return end
-        if activeWeldRaw then
-            activeWeldRaw.C0 = currentOffsetRaw
-        else
-            if player.Character and (not activeGhostRaw or activeGhostRaw.Parent ~= player.Character) then
-                deployGhostGlitchRaw()
+        if child:IsA("Tool") or string.find(string.lower(child.Name), "radio") then
+            for _, part in ipairs(child:GetDescendants()) do
+                if part:IsA("BasePart") then part.Massless = true end
             end
+            deployGhostGlitchRaw()
         end
     end))
 
-local function speedRawOff()
-    isEnabled = false
-
-    for _, conn in ipairs(speedRawConnections) do
-        pcall(function() conn:Disconnect() end)
-    end
-    speedRawConnections = {}
-
-    if activeGhostRaw then pcall(function() activeGhostRaw:Destroy() end) end
-    activeGhostRaw = nil
-    activeWeldRaw = nil
- end
+    table.insert(speedRawConnections, char.ChildRemoved:Connect(function(child)
+        if not isEnabled then return end
+        if child:IsA("Tool") or string.find(string.lower(child.Name), "radio") then
+            deployGhostGlitchRaw()
+        end
+    end))
 end
+
+if player.Character then setupListeners(player.Character) end
+table.insert(speedRawConnections, player.CharacterAdded:Connect(setupListeners))
+
+table.insert(speedRawConnections, RunService.Heartbeat:Connect(function()
+    if not isEnabled then return end
+    if activeWeldRaw then
+        activeWeldRaw.C0 = currentOffsetRaw
+    else
+        if player.Character and (not activeGhostRaw or activeGhostRaw.Parent ~= player.Character) then
+            deployGhostGlitchRaw()
+        end
+    end
+end))

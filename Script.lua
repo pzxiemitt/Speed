@@ -144,7 +144,7 @@ ativar(offsetAtual)
 
 else
 
-ativar(10.5)
+ativar(8.5)
 
 end
 
@@ -157,7 +157,7 @@ ativar(offsetAtual)
 
 else
 
-ativar(13.5)
+ativar(11.5)
 
 end
 

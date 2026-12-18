@@ -1,184 +1,109 @@
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
 local player = Players.LocalPlayer
-local itensBalao = {
-WaterBalloon2024 = true,
-SnowballToy2020 = true,
-IceCream = true
-}
-local function aplicarSistema(character)
-local humanoid = character:WaitForChild("Humanoid")
-local rootPart = character:WaitForChild("HumanoidRootPart")
-if character:FindFirstChild("GlitchPart") then
-character.GlitchPart:Destroy()
-end
-local glitchPart = Instance.new("Part")
-glitchPart.Name = "GlitchPart"
-glitchPart.Size = Vector3.new(2, 2, 2)
-glitchPart.Transparency = 1
-glitchPart.CanCollide = false
-glitchPart.CanTouch = false
-glitchPart.CanQuery = false
-glitchPart.Parent = character
-local weld = Instance.new("Weld")
-weld.Part0 = rootPart
-weld.Part1 = glitchPart
-weld.Parent = glitchPart
-local function setOffset(z)
-weld.C0 = CFrame.new(0, 0, z)
-end
-local emoteAtual = nil
-local efeitoAtivo = false
-local offsetAtual = 0
-local toolAtual = nil
-local modoEscalada = false
-local aguardandoMudancaTool = false
-local terminouComTool = false
-local offsetTravado = false
+local isEnabled = false
 
-local emotes = {
-["http://www.roblox.com/asset/?id=15609995579"] = "normal",
-["rbxassetid://15609995579"] = "normal",
-["rbxassetid://107481557610007"] = "forte"
-}
-local function ativar(offset)
-efeitoAtivo = true
+local speedRawConnections = {}
+local activeGhostRaw, activeWeldRaw
+local currentOffsetRaw = CFrame.new(0, 0, 0)
 
-offsetAtual = offset
+local function deployGhostGlitchRaw()
+    if not isEnabled then return end
+    local char = player.Character
+    if not char then return end
 
-glitchPart.Transparency = 1
+    local cachedRoot = char:FindFirstChild("HumanoidRootPart")
+    local cachedTorso = char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso")
+    if not cachedTorso or not cachedRoot then return end
 
-setOffset(offset)
+    local rawCF = cachedRoot.CFrame:ToObjectSpace(cachedTorso.CFrame)
+    currentOffsetRaw = CFrame.new(rawCF.Position * 2.0) * rawCF.Rotation
 
-end
-local function desativar()
-efeitoAtivo = false
+    local oldGhost = char:FindFirstChild("Skibidi_Ghost_Active")
+    if oldGhost then oldGhost:Destroy() end
 
-modoEscalada = false
+    local newGhost = Instance.new("Part")
+    newGhost.Name = "Skibidi_Ghost_Active"
+    newGhost.Size = Vector3.new(1, 1, 1)
 
-offsetAtual = 0
+    local targetMass = 14
+    local volume = newGhost.Size.X * newGhost.Size.Y * newGhost.Size.Z
+    local requiredDensity = targetMass / volume
 
-aguardandoMudancaTool = false
+    newGhost.CustomPhysicalProperties = PhysicalProperties.new(requiredDensity, 0.7, 0.3, 1, 1)
+    newGhost.CFrame = cachedTorso.CFrame 
+    newGhost.Transparency = 1 
+    newGhost.CanCollide = false
+    newGhost.Parent = char
 
-terminouComTool = false
+    activeWeldRaw = Instance.new("Weld")
+    activeWeldRaw.Part0 = cachedTorso
+    activeWeldRaw.Part1 = newGhost
+    activeWeldRaw.C0 = currentOffsetRaw
+    activeWeldRaw.Parent = newGhost
 
-
-glitchPart.Transparency = 1
-
-setOffset(0)
-
-end
-humanoid.AnimationPlayed:Connect(function(track)
-
-if track.Animation then
-local tipo = emotes[track.Animation.AnimationId]
-if tipo then
-
-emoteAtual = tipo
-offsetAtual = 0
-offsetTravado = false
-
-aguardandoMudancaTool = false
-terminouComTool = false
-track.Stopped:Connect(function()
-emoteAtual = nil
-aguardandoMudancaTool = true
-terminouComTool = toolAtual ~= nil
-end)
-end
-end
-end)
-
-character.ChildRemoved:Connect(function(obj)
-
-if itensBalao[obj.Name] then
-
-if emoteAtual == "normal" then
-
-offsetAtual = 9.5
-offsetTravado = true
-
-elseif emoteAtual == "forte" then
-
-offsetAtual = 12.5
-offsetTravado = true
-
+    activeGhostRaw = newGhost
 end
 
-if efeitoAtivo then
-setOffset(offsetAtual)
-end
-end
-if obj:IsA("Tool") then
-if obj == toolAtual then
-toolAtual = nil
-if aguardandoMudancaTool and terminouComTool then
-aguardandoMudancaTool = false
-terminouComTool = false
-desativar()
-elseif not emoteAtual and not itensBalao[obj.Name] then
-desativar()
-end
-end
-end
-end)
-character.ChildAdded:Connect(function(obj)
-if obj:IsA("Tool") then
-toolAtual = obj
-if aguardandoMudancaTool and not terminouComTool then
-aguardandoMudancaTool = false
-desativar()
-return
-end
-local escalando =
-humanoid:GetState() == Enum.HumanoidStateType.Climbing
-if escalando then
-modoEscalada = true
-efeitoAtivo = true
-setOffset(5.5)
+local function speedRawOn()
+    isEnabled = true
 
-elseif emoteAtual == "normal" then
+    local function setupListeners(char)
+        if not char then return end
+        local humanoid = char:FindFirstChild("Humanoid")
+        if humanoid then
+            table.insert(speedRawConnections, humanoid.Died:Connect(function()
+                activeGhostRaw = nil
+                activeWeldRaw = nil
+            end))
+        end
 
-if offsetAtual > 0 then
+        task.defer(deployGhostGlitchRaw)
 
-ativar(offsetAtual)
+        table.insert(speedRawConnections, char.ChildAdded:Connect(function(child)
+            if not isEnabled then return end
+            if child:IsA("Tool") or string.find(string.lower(child.Name), "radio") then 
+                for _, part in ipairs(child:GetDescendants()) do
+                    if part:IsA("BasePart") then part.Massless = true end
+                end
+                deployGhostGlitchRaw() 
+            end
+        end))
 
-else
+        table.insert(speedRawConnections, char.ChildRemoved:Connect(function(child)
+            if not isEnabled then return end
+            if child:IsA("Tool") or string.find(string.lower(child.Name), "radio") then 
+                deployGhostGlitchRaw() 
+            end
+        end))
+    end
 
-ativar(9.5)
+    if player.Character then setupListeners(player.Character) end
+    table.insert(speedRawConnections, player.CharacterAdded:Connect(setupListeners))
 
-end
+    table.insert(speedRawConnections, RunService.Heartbeat:Connect(function()
+        if not isEnabled then return end
+        if activeWeldRaw then
+            activeWeldRaw.C0 = currentOffsetRaw
+        else
+            if player.Character and (not activeGhostRaw or activeGhostRaw.Parent ~= player.Character) then
+                deployGhostGlitchRaw()
+            end
+        end
+    end))
 
+local function speedRawOff()
+    isEnabled = false
 
-elseif emoteAtual == "forte" then
+    for _, conn in ipairs(speedRawConnections) do
+        pcall(function() conn:Disconnect() end)
+    end
+    speedRawConnections = {}
 
-if offsetAtual > 0 then
-
-ativar(offsetAtual)
-
-else
-
-ativar(12.5)
-
-end
-
-end
-
-end
-end)
-task.spawn(function()
-while character.Parent do
-task.wait(0.05)
-if efeitoAtivo then
-if modoEscalada then
-setOffset(5.5)
-else
-setOffset(offsetAtual)
-end
-end
-end
-end)
-end
-if player.Character then
-aplicarSistema(player.Character)
-end
-player.CharacterAdded:Connect(aplicarSistema)
+    if activeGhostRaw then pcall(function() activeGhostRaw:Destroy() end) end
+    activeGhostRaw = nil
+    activeWeldRaw = nil
+       end
+    end
+end))

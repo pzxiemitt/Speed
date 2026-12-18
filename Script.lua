@@ -94,12 +94,12 @@ if itensBalao[obj.Name] then
 
 if emoteAtual == "normal" then
 
-offsetAtual = 8.5
+offsetAtual = 9.5
 offsetTravado = true
 
 elseif emoteAtual == "forte" then
 
-offsetAtual = 11.5
+offsetAtual = 12.5
 offsetTravado = true
 
 end
@@ -144,7 +144,7 @@ ativar(offsetAtual)
 
 else
 
-ativar(8.5)
+ativar(9.5)
 
 end
 
@@ -157,7 +157,7 @@ ativar(offsetAtual)
 
 else
 
-ativar(11.5)
+ativar(12.5)
 
 end
 

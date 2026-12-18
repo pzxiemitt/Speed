@@ -92,6 +92,7 @@ local function speedRawOn()
             end
         end
     end))
+end
 
 local function speedRawOff()
     isEnabled = false
@@ -104,6 +105,6 @@ local function speedRawOff()
     if activeGhostRaw then pcall(function() activeGhostRaw:Destroy() end) end
     activeGhostRaw = nil
     activeWeldRaw = nil
-       end
-    end
-end))
+end
+end
+end
